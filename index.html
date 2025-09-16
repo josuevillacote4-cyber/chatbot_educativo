@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chatbot Educativo - Respuestas Rápidas</title>
+  <style>
+    :root{--bg:#f6f8fb;--card:#ffffff;--accent:#2b6cb0;--muted:#6b7280;}
+    body{font-family:Inter, system-ui, Arial, sans-serif;background:var(--bg);margin:0;padding:24px;display:flex;align-items:center;justify-content:center;height:100vh}
+    .container{width:100%;max-width:760px;background:var(--card);box-shadow:0 8px 24px rgba(11,20,40,0.08);border-radius:12px;overflow:hidden}
+    header{background:linear-gradient(90deg,var(--accent),#4c9eea);color:white;padding:18px 20px}
+    header h1{margin:0;font-size:20px}
+    .main{display:flex;gap:20px;padding:20px}
+    .panel{flex:1}
+    .chat{height:420px;overflow:auto;padding:16px;border:1px solid #e6edf5;border-radius:8px;background:#fbfdff}
+    .msg{margin-bottom:12px;display:flex;gap:8px}
+    .msg.user{justify-content:flex-end}
+    .bubble{max-width:75%;padding:10px 12px;border-radius:12px;background:#eef6ff;color:#05204a}
+    .bubble.user{background:#0b74ff;color:#fff}
+    form{display:flex;gap:8px;margin-top:12px}
+    input[type="text"]{flex:1;padding:10px;border-radius:8px;border:1px solid #dbeafe;font-size:15px}
+    button{background:var(--accent);color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .kb{width:260px}
+    .kb h3{margin:0 0 8px 0;font-size:16px;color:var(--muted)}
+    .kb ul{padding-left:18px;margin:0}
+    .kb li{margin-bottom:8px;color:#16325c;cursor:pointer}
+    footer{padding:12px 20px;text-align:center;font-size:13px;color:var(--muted);background:#fbfdff;border-top:1px solid #eef2f7}
+    .hint{font-size:13px;color:var(--muted);margin-bottom:8px}
+  </style>
+</head>
+<body>
+  <div class="container" role="application" aria-labelledby="title">
+    <header><h1 id="title">Chatbot Educativo - Respuestas Rápidas</h1></header>
+    <div class="main">
+      <div class="panel">
+        <div class="hint">Escribe tu pregunta (ej.: "¿Qué es la fotosíntesis?", "Explica el teorema de Pitágoras", "¿cómo hago un ensayo?")</div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <form id="form" onsubmit="return sendMessage(event)">
+          <input id="input" type="text" autocomplete="off" placeholder="Escribe una pregunta educativa..." />
+          <button type="submit">Enviar</button>
+        </form>
+      </div>
+      <aside class="kb">
+        <h3>Ejemplos rápidos</h3>
+        <ul>
+          <li>¿Qué es la fotosíntesis?</li>
+          <li>Explica el teorema de Pitágoras</li>
+          <li>¿Cómo hacer una introducción para un ensayo?</li>
+          <li>Define diglosia</li>
+          <li>¿Qué es un ecosistema?</li>
+        </ul>
+        <h3>Temas cubiertos</h3>
+        <ul>
+          <li>Ciencias (biología, física, química)</li>
+          <li>Matemáticas (álgebra, geometría)</li>
+          <li>Lengua y literatura</li>
+          <li>Ciencias sociales y ecología humana</li>
+        </ul>
+      </aside>
+    </div>
+    <footer>Este chatbot usa respuestas predefinidas para apoyo educativo. Descarga el código y ejecútalo localmente.</footer>
+  </div>
+
+  <script>
+  const RESPUESTAS = [
+    {q:/fotosíntesis|fotosintesis/i, a:"La fotosíntesis es el proceso mediante el cual las plantas, algas y algunas bacterias transforman la luz solar en energía química (glucosa). Requiere luz, agua y dióxido de carbono; libera oxígeno como subproducto."},
+    {q:/teorema de pitágoras|pitágoras|pitagoras/i, a:"El teorema de Pitágoras establece que en un triángulo rectángulo el cuadrado de la hipotenusa (lado opuesto al ángulo recto) es igual a la suma de los cuadrados de los catetos: a² + b² = c². Se usa para calcular distancias."},
+    {q:/ensayo|introducci[oó]n ensayo/i, a:"Una buena introducción incluye (1) una frase gancho, (2) contexto breve, (3) la tesis o idea principal y (4) la estructura que seguirá el texto. Manténla clara y concisa (3-5 líneas)."},
+    {q:/diglosia/i, a:"La diglosia es la situación sociolingüística en la que coexisten dos variedades lingüísticas, una de ellas con mayor prestigio y uso en contextos formales y la otra relegada a usos informales. Produce desigualdades en educación y cultura."},
+    {q:/ecosistema/i, a:"Un ecosistema es un sistema formado por una comunidad de seres vivos (biocenosis) y su medio físico (biotopo), interactuando a través de flujos de energía y ciclos de materia."},
+    {q:/limite|límite|límite de/i, a:"Para calcular límites se suelen aplicar directo sustitución, factorización, racionalización o reglas como L'Hôpital si corresponde. Si quieres, escribe el límite y te guío paso a paso."},
+    {q:/como hacer problema|resolver problema|ejercicio/i, a:"Divide el problema en pasos: (1) lee cuidadosamente, (2) identifica datos y lo que se pide, (3) elige la estrategia matemática o conceptual, (4) realiza cálculos y (5) verifica la respuesta."},
+    {q:/qu[eé] es internet|internet es/i, a:"Internet es una red global de computadoras que permite el intercambio de información, servicios y comunicación entre usuarios alrededor del mundo."},
+    {q:/qu[eé] es url|url/i, a:"URL (Localizador Uniforme de Recursos) es la dirección que indica dónde se encuentra un recurso en la web. Ejemplo: https://www.ejemplo.com/pagina"}
+  ];
+
+  const chat = document.getElementById('chat');
+  const input = document.getElementById('input');
+
+  function appendBubble(text, who='bot') {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble ' + (who === 'user' ? 'user' : '');
+    bubble.textContent = text;
+    wrapper.appendChild(bubble);
+    chat.appendChild(wrapper);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function findAnswer(text) {
+    for (const item of RESPUESTAS) {
+      if (item.q.test(text)) return item.a;
+    }
+    return null;
+  }
+
+  function sendMessage(e) {
+    if (e) e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return false;
+    appendBubble(text, 'user');
+    input.value = '';
+    appendBubble('...', 'bot');
+    setTimeout(() => {
+      const nodes = chat.querySelectorAll('.msg');
+      const last = nodes[nodes.length-1];
+      if (last && last.textContent === '...') last.remove();
+      const ans = findAnswer(text) || ("Lo siento, no tengo una respuesta preparada para esa pregunta. Puedes intentar reformularla o consultar fuentes confiables. Si quieres, puedo ayudarte paso a paso si escribes el enunciado completo.");
+      appendBubble(ans, 'bot');
+    }, 600);
+    return false;
+  }
+
+  document.querySelectorAll('.kb ul li').forEach(li => {
+    li.addEventListener('click', () => { input.value = li.textContent; input.focus(); });
+  });
+
+  window.onload = () => input.focus();
+  </script>
+</body>
+</html>
